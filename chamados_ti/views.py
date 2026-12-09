@@ -19,7 +19,9 @@ import os
 
 User = get_user_model()
 
-from .utils import enviar_notificacao_email  # Importa a função de notificação
+# Importa as funções de notificação
+from .utils import notificar_solicitante_chamado_criado, notificar_agentes_novo_chamado, notificar_atualizacao_chamado, notificar_nova_mensagem_chamado
+
 
 def login_view(request):
     if request.user.is_authenticated:
@@ -535,7 +537,16 @@ def criar_chamado(request):
 
             chamado.save()
 
-            enviar_notificacao_email(chamado, request.get_host())
+            notificar_solicitante_chamado_criado(
+                chamado,
+                domain=request.get_host(),
+                is_secure=request.is_secure(),
+            )
+            notificar_agentes_novo_chamado(
+                chamado,
+                domain=request.get_host(),
+                is_secure=request.is_secure(),
+            )
 
             for f in request.FILES.getlist('imagens'):
                 ImagemChamado.objects.create(chamado=chamado, imagem=f)
@@ -577,31 +588,44 @@ def atualizar_status(request, chamado_id):
         novo_status = request.POST.get('status')
         observacoes = request.POST.get('observacoes', '')
         previsao = request.POST.get('previsao_atendimento')
-        
+
+        status_alterado = False
+        previsao_alterada = False
+
         if novo_status in ['pendente', 'em_progresso', 'concluido']:
+            status_alterado = novo_status != chamado.status
             chamado.status = novo_status
-            
+
             if novo_status == 'em_progresso' and not chamado.iniciado_em:
                 chamado.iniciado_em = timezone.now()
             elif novo_status == 'concluido':
                 if not chamado.concluido_em:
                     chamado.concluido_em = timezone.now()
                 chamado.concluido_por = request.user
-            
-            if observacoes:
-                chamado.observacoes_agente = observacoes
 
-            if 'previsao_atendimento' in request.POST:
-                chamado.previsao_atendimento = previsao if previsao else None
-            
-            chamado.save()
-            messages.success(request, 'Atualizado com sucesso!')
-        
-            if novo_status == 'concluido':
-                return redirect('detalhe_chamado', chamado_id=chamado.id)
-                
-            # Se apenas iniciou (em_progresso), mantém na mesma tela para ele ver o cronômetro
-            return redirect('atualizar_status', chamado.id)
+        if observacoes:
+            chamado.observacoes_agente = observacoes
+
+        if 'previsao_atendimento' in request.POST:
+            nova_previsao = previsao if previsao else None
+            previsao_alterada = str(nova_previsao or '') != str(chamado.previsao_atendimento or '')
+            chamado.previsao_atendimento = nova_previsao
+
+        chamado.save()
+        notificar_atualizacao_chamado(
+            chamado,
+            atualizado_por=request.user,
+            status_alterado=status_alterado,
+            previsao_alterada=previsao_alterada,
+            domain=request.get_host(),
+            is_secure=request.is_secure(),
+        )
+        messages.success(request, 'Atualizado com sucesso!')
+
+        if novo_status == 'concluido':
+            return redirect('detalhe_chamado', chamado_id=chamado.id)
+
+        return redirect('atualizar_status', chamado.id)
     
     return render(request, 'chamados_ti/atualizar_status.html', {
         'chamado': chamado
@@ -635,6 +659,13 @@ def adicionar_mensagem_chamado(request, chamado_id):
                     mensagem=mensagem,  # <--- Passa a mensagem criada acima
                     imagem=f
                 )
+        notificar_nova_mensagem_chamado(
+            chamado,
+            mensagem,
+            autor=request.user,
+            domain=request.get_host(),
+            is_secure=request.is_secure(),
+        )
         
     # Redireciona o usuário de volta para a rota correspondente
     if not getattr(request.user, 'is_agente', False):
@@ -830,13 +861,20 @@ def historico_usuario(request, usuario_id):
         'ordenacao_selecionada': ordenar_por,
     })
 
+@login_required
 def detalhe_chamado(request, chamado_id):
-    
     # Captura o chamado ou retorna 404 de forma limpa, otimizando as tabelas vinculadas
     chamado = get_object_or_404(
         Chamado.objects.select_related('solicitante', 'equipamento'), id=chamado_id
-        )
-    
-    return render(request, 'chamados_ti/detalhe_chamado.html',{
-        'chamado':chamado
+    )
+
+    eh_solicitante = chamado.solicitante == request.user
+    eh_agente = getattr(request.user, 'is_agente', False)
+
+    if not (eh_solicitante or eh_agente):
+        messages.error(request, 'Você não tem permissão para visualizar este chamado.')
+        return redirect('dashboard')
+
+    return render(request, 'chamados_ti/detalhe_chamado.html', {
+        'chamado': chamado
     })
