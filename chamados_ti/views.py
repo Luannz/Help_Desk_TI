@@ -875,6 +875,11 @@ def detalhe_chamado(request, chamado_id):
         messages.error(request, 'Você não tem permissão para visualizar este chamado.')
         return redirect('dashboard')
 
+    # Se for agente e o chamado ainda nao estiver concluid, envia para atualizar_status
+    chamado_concluido = getattr(chamado, 'status', '') == 'concluido'
+    if eh_agente and not chamado_concluido:
+        return redirect('atualizar_status', chamado_id=chamado.id)
+
     return render(request, 'chamados_ti/detalhe_chamado.html', {
         'chamado': chamado
     })
