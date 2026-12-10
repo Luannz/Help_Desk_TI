@@ -111,10 +111,32 @@ def notificar_atualizacao_chamado(
     domain=None,
     is_secure=False,
 ):
-    if not chamado.solicitante or not chamado.solicitante.email:
+    if not status_alterado and not previsao_alterada:
         return
 
-    if not status_alterado and not previsao_alterada:
+    autor_id = atualizado_por.pk if atualizado_por else None
+    destinatarios = []
+    vistos = set()
+
+    def adicionar_destinatario(usuario):
+        if not usuario or not usuario.email:
+            return
+        if autor_id and usuario.pk == autor_id:
+            return
+        email_normalizado = usuario.email.strip().lower()
+        if email_normalizado and email_normalizado not in vistos:
+            vistos.add(email_normalizado)
+            destinatarios.append(usuario.email.strip())
+
+    # 1. Solicitante do chamado
+    adicionar_destinatario(chamado.solicitante)
+
+    # 2. Agentes ativos com e-mail
+    for agente in Usuario.objects.filter(is_active=True).exclude(email=''):
+        if agente.is_agente:
+            adicionar_destinatario(agente)
+
+    if not destinatarios:
         return
 
     titulo = (
@@ -122,7 +144,11 @@ def notificar_atualizacao_chamado(
         or (str(chamado.equipamento) if chamado.equipamento else chamado.get_tipo_display())
     )
     link = _montar_url_chamado(chamado, domain=domain, is_secure=is_secure)
-    nome_solicitante = chamado.solicitante.get_full_name() or chamado.solicitante.username
+    nome_solicitante = (
+        (chamado.solicitante.get_full_name() or chamado.solicitante.username)
+        if chamado.solicitante
+        else 'Não informado'
+    )
     status_atual = chamado.get_status_display()
     responsavel = (
         (atualizado_por.get_full_name() or atualizado_por.username)
@@ -144,21 +170,21 @@ def notificar_atualizacao_chamado(
         linha_previsao = f'- Previsão de atendimento: {chamado.previsao_atendimento}\n'
 
     mensagem = (
-        f'Olá, {nome_solicitante}!\n\n'
-        f'Nova atualização no chamado #{chamado.pk}.\n'
+        f'Olá!\n\n'
+        f'Houve uma atualização no chamado #{chamado.pk}, feita por {responsavel}.\n'
         f'Tipo de atualização: {tipo_atualizacao}\n\n'
         f'Detalhes:\n'
         f'- ID: #{chamado.pk}\n'
+        f'- Solicitante: {nome_solicitante}\n'
         f'- Título / Subcategoria: {titulo}\n'
         f'- Status atual: {status_atual}\n'
         f'- Atualizado por: {responsavel}\n'
         f'{linha_previsao}'
-        f'\nAcompanhe o chamado em: {link}\n\n'
-        f'Equipe de Suporte'
+        f'\nAcesse o chamado em: {link}\n\n'
+        f'Sistema de Chamados'
     )
 
-    _disparar_email(assunto, mensagem, [chamado.solicitante.email])
-
+    _disparar_email(assunto, mensagem, destinatarios)
 
 def notificar_nova_mensagem_chamado(chamado, mensagem_obj, autor=None, domain=None, is_secure=False):
     autor_obj = autor or getattr(mensagem_obj, 'autor', None)
