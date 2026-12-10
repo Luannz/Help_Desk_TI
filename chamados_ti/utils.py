@@ -121,8 +121,6 @@ def notificar_atualizacao_chamado(
     def adicionar_destinatario(usuario):
         if not usuario or not usuario.email:
             return
-        if autor_id and usuario.pk == autor_id:
-            return
         email_normalizado = usuario.email.strip().lower()
         if email_normalizado and email_normalizado not in vistos:
             vistos.add(email_normalizado)
@@ -131,10 +129,9 @@ def notificar_atualizacao_chamado(
     # 1. Solicitante do chamado
     adicionar_destinatario(chamado.solicitante)
 
-    # 2. Agentes ativos com e-mail
-    for agente in Usuario.objects.filter(is_active=True).exclude(email=''):
-        if agente.is_agente:
-            adicionar_destinatario(agente)
+    # 2. Apenas os agentes vinculados ao chamado (ManyToMany)
+    for agente in chamado.agentes.filter(is_active=True).exclude(email=''):
+        adicionar_destinatario(agente)
 
     if not destinatarios:
         return
