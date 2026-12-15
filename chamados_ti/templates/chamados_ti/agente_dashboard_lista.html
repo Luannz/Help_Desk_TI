@@ -56,12 +56,11 @@
         <form method="get" class="row g-2 align-items-end">
             
             <!-- Filter: Status (Checkboxes em formato de Botões/Pills) -->
-            <div class="col-12 col-lg-4">
+            <div class="col-12 col-lg-3">
                 <label class="form-label small fw-semibold text-muted mb-1 d-block">
                     <i class="fas fa-toggle-on me-1"></i>Status
                 </label>
                 <div class="btn-group w-100" role="group" aria-label="Filtro de Status">
-                    <!-- Pendente -->
                     <input type="checkbox" 
                            class="btn-check" 
                            name="status" 
@@ -73,7 +72,6 @@
                         Pendente
                     </label>
 
-                    <!-- Em Progresso -->
                     <input type="checkbox" 
                            class="btn-check" 
                            name="status" 
@@ -85,7 +83,6 @@
                         Em Progresso
                     </label>
 
-                    <!-- Concluído -->
                     <input type="checkbox" 
                            class="btn-check" 
                            name="status" 
@@ -100,7 +97,7 @@
             </div>
 
             <!-- Filter: Período -->
-            <div class="col-12 col-sm-4 col-lg-2">
+            <div class="col-12 col-sm-6 col-lg-2">
                 <label class="form-label small fw-semibold text-muted mb-1">
                     <i class="fas fa-calendar-alt me-1"></i>Período
                 </label>
@@ -112,7 +109,7 @@
             </div>
 
             <!-- Filter: Ordenar -->
-            <div class="col-12 col-sm-4 col-lg-2">
+            <div class="col-12 col-sm-6 col-lg-2">
                 <label class="form-label small fw-semibold text-muted mb-1">
                     <i class="fas fa-sort-amount-down me-1"></i>Ordenar
                 </label>
@@ -125,7 +122,7 @@
             </div>
 
             <!-- Filter: Origem -->
-            <div class="col-12 col-sm-4 col-lg-2">
+            <div class="col-12 col-sm-6 col-lg-2">
                 <label class="form-label small fw-semibold text-muted mb-1">
                     <i class="fas fa-sliders-h me-1"></i>Origem
                 </label>
@@ -137,11 +134,29 @@
                 </select>
             </div>
 
+            <!-- Filter: Aguardando Técnico Externo -->
+            <div class="col-12 col-sm-6 col-lg-2">
+                <label class="form-label small fw-semibold text-muted mb-1 d-block">
+                    <i class="fas fa-user-clock me-1"></i>Aguardo Ext.
+                </label>
+                <input type="checkbox"
+                    class="btn-check"
+                    name="aguardo"
+                    value="1"
+                    id="filtro_aguardo_tecnico"
+                    onchange="this.form.submit()"
+                    {% if aguardo_atual or request.GET.aguardo %}checked{% endif %}>
+                <label class="btn btn-outline-primary btn-sm border-light-subtle w-100 d-flex align-items-center justify-content-center gap-1 fw-semibold"
+                    for="filtro_aguardo_tecnico"
+                    style="height: 38px; border-radius: 8px; font-size: 0.85rem;">
+                    <span>Em Aguardo</span>
+                </label>
+            </div>
+
             <!-- Botão Limpar Filtros -->
-            <div class="col-12 col-lg-2 ms-auto text-end">
-                <a href="?" class="btn btn-outline-secondary w-100 text-nowrap d-flex align-items-center justify-content-center gap-1" style="height: 38px; border-radius: 8px; font-size: 0.875rem;" title="Limpar todos os filtros">
+            <div class="col-12 col-lg-1 text-end">
+                <a href="?" class="btn btn-outline-secondary w-100 text-nowrap d-flex align-items-center justify-content-center" style="height: 38px; border-radius: 8px; font-size: 0.875rem;" title="Limpar todos os filtros">
                     <i class="fas fa-eraser"></i>
-                    <span>Limpar</span>
                 </a>
             </div>
 

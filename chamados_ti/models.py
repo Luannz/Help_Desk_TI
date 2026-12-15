@@ -147,6 +147,7 @@ class Chamado(models.Model):
     concluido_por = models.ForeignKey(Usuario,on_delete=models.SET_NULL, null=True, blank=True, related_name='chamados_concluidos')
 
     observacoes_agente = models.TextField(blank=True)
+    aguardando_tecnico = models.BooleanField('Aguardando técnico',default=False,)
     
     class Meta:
         verbose_name = 'Chamado'

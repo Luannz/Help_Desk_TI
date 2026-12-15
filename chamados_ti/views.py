@@ -243,6 +243,10 @@ def agente_dashboard(request):
     if tipo_filtro:
         chamados_list = chamados_list.filter(tipo=tipo_filtro)
 
+    aguardo_filtro = request.GET.get('aguardo')
+    if aguardo_filtro:
+        chamados_list = chamados_list.filter(aguardando_tecnico=True)
+
     # Ordem padrão: Status -> Prioridade (Alta p/ Baixa) -> Criado em (Mais recentes)
     base_ordem = ['ordem_status', 'prioridade', '-criado_em']
 
@@ -297,6 +301,7 @@ def agente_dashboard(request):
         'data_atual': data_filtro, 
         'tipo_atual': tipo_filtro,
         'modo_atual':modo_view,          # pra manter o estado
+        'aguardo_atual': aguardo_filtro,
     })
 
 @login_required
@@ -585,6 +590,17 @@ def atualizar_status(request, chamado_id):
         return redirect('dashboard')
 
     if request.method == 'POST':
+        if 'toggle_aguardando_tecnico' in request.POST:
+            chamado.aguardando_tecnico = 'aguardando_tecnico' in request.POST
+            chamado.save(update_fields=['aguardando_tecnico', 'atualizado_em'])
+            messages.success(
+                request,
+                'Marcado como aguardando técnico.'
+                if chamado.aguardando_tecnico
+                else 'Desmarcado como aguardando técnico.'
+            )
+            return redirect('atualizar_status', chamado.id)
+        
         novo_status = request.POST.get('status')
         observacoes = request.POST.get('observacoes', '')
         previsao = request.POST.get('previsao_atendimento')

@@ -259,6 +259,29 @@ form.arrastando {
                                 {% endif %}
                             </div>
                         </div>
+
+                        {% if chamado.status != 'concluido' %}
+                        <form method="post" class="my-4 p-3 bg-light border border-light-subtle" style="border-radius: 6px;">
+                            {% csrf_token %}
+                            <input type="hidden" name="toggle_aguardando_tecnico" value="1">
+
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input"
+                                    type="checkbox"
+                                    role="switch"
+                                    id="id_aguardando_tecnico"
+                                    name="aguardando_tecnico"
+                                    {% if chamado.aguardando_tecnico %}checked{% endif %}
+                                    onchange="this.form.submit()">
+                                <label class="form-check-label fw-semibold text-dark small" for="id_aguardando_tecnico">
+                                    Aguardando técnico externo
+                                </label>
+                            </div>
+                            <div class="form-text small mt-1 mb-4">
+                                Ao alternar, este estado é salvo automaticamente.
+                            </div>
+                        </form>
+                        {% endif %}
                         
                         <div class="mb-4">
                             <label class="form-label fw-bold text-secondary small text-uppercase mb-1" style="letter-spacing: 0.5px;">
